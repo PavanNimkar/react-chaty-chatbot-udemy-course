@@ -1,15 +1,30 @@
-import React, { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import TextareaAutosize from "react-textarea-autosize";
 
-const Controls = ({ onSend }) => {
+const SendIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+    <path d="M22 2L11 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const Controls = ({ isDisabled = false, onSend }) => {
+  const textareaRef = useRef(null);
   const [content, setContent] = useState("");
+
+  useEffect(() => {
+    if (!isDisabled) {
+      textareaRef.current?.focus();
+    }
+  }, [isDisabled]);
 
   function handleContentChange(event) {
     setContent(event.target.value);
   }
 
   function handleContentSend() {
-    if (content.length > 0) {
-      onSend(content);
+    if (content.trim().length > 0) {
+      onSend(content.trim());
       setContent("");
     }
   }
@@ -21,51 +36,38 @@ const Controls = ({ onSend }) => {
     }
   }
 
-  return (
-    <div className="flex justify-between gap-2 p-3 w-[90%] mx-auto items-center rounded-b-2xl">
-      <textarea
-        rows={1}
-        placeholder="Type your message..."
-        className="
-      flex-1
-      resize-none
-      rounded-2xl
-      border
-      border-gray-300
-      px-4
-      py-3
-      outline-none
-      focus:border-black-500
-      focus:ring-2
-      focus:ring-black-200
-      max-h-40
-      overflow-y-auto"
-        value={content}
-        onChange={handleContentChange}
-        onKeyDown={handleEnterPress}
-      />
+  const canSend = content.trim().length > 0 && !isDisabled;
 
-      <button
-        className="px-5 py-3 rounded-2xl cursor-pointer"
-        onClick={handleContentSend}
-      >
-        <SendIcon />
-      </button>
+  return (
+    <div className="controls-bar">
+      <div className="controls-inner">
+        <div className={`input-wrapper ${isDisabled ? "input-disabled" : ""}`}>
+          <TextareaAutosize
+            rows={1}
+            maxRows={6}
+            placeholder="Message Chaty… (Enter to send, Shift+Enter for new line)"
+            disabled={isDisabled}
+            ref={textareaRef}
+            className="chat-textarea"
+            value={content}
+            onChange={handleContentChange}
+            onKeyDown={handleEnterPress}
+          />
+          <button
+            className={`send-button ${canSend ? "send-active" : "send-inactive"}`}
+            onClick={handleContentSend}
+            disabled={!canSend}
+            aria-label="Send message"
+          >
+            <SendIcon />
+          </button>
+        </div>
+        <p className="controls-hint">
+          Chaty can make mistakes. Consider verifying important info.
+        </p>
+      </div>
     </div>
   );
 };
 
-const SendIcon = () => {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      height="24px"
-      viewBox="0 -960 960 960"
-      width="24px"
-      fill="#666666"
-    >
-      <path d="M120-160v-240l320-80-320-80v-240l760 320-760 320Z" />
-    </svg>
-  );
-};
 export default Controls;
